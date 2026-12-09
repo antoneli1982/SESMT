@@ -1,4 +1,4 @@
-const CACHE_NAME = "gestaoepi-20261209-1";
+const CACHE_NAME = "gestaoepi-20261209-materiais-2";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -36,6 +36,12 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   const scope = self.registration.scope;
   if (!url.href.startsWith(scope)) return;
+
+  if (event.request.mode === "navigate" && ["app-base.html", "index(19).html"].some(path =>
+    url.pathname === new URL(path, scope).pathname)) {
+    event.respondWith(Response.redirect(new URL("index.html", scope).href, 302));
+    return;
+  }
 
   if (event.request.mode === "navigate" && (url.pathname === new URL(scope).pathname ||
       url.pathname === new URL("index.html", scope).pathname)) {

@@ -1,7 +1,7 @@
 {
   "name": "Gestão de Estoque EPI SESÉ",
   "short_name": "Gestão EPI",
-  "description": "Controle de EPIs, colaboradores, retiradas, estoque e histórico.",
+  "description": "Controle de materiais de EPI, saldos, entradas, saídas e inventário.",
   "lang": "pt-BR",
   "start_url": "./index.html",
   "scope": "./",
