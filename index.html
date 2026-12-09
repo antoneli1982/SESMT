@@ -2033,89 +2033,140 @@
       font-size: .8125rem;
     }
 
-    .inventoryCountTable {
-      min-width: 1320px;
-      table-layout: auto;
+    .inventoryTableWrap {
+      container: inventory / inline-size;
     }
+
+    .inventoryCountTable {
+      table-layout: fixed;
+      font-size: clamp(1.125rem, 1.1cqi, 1.375rem);
+      line-height: 1.4;
+    }
+
+    .inventoryCountTable .productCol { width: 40%; }
+    .inventoryCountTable .caCol { width: 8%; }
+    .inventoryCountTable .locationCol { width: 8%; }
+    .inventoryCountTable .stockCol { width: 8%; }
+    .inventoryCountTable .countCol { width: 10%; }
+    .inventoryCountTable .differenceCol { width: 9%; }
+    .inventoryCountTable .reasonCol { width: 17%; }
 
     .inventoryCountTable th,
     .inventoryCountTable td {
-      white-space: normal;
-    }
-
-    .inventoryCountTable th:nth-child(1),
-    .inventoryCountTable td:nth-child(1) {
-      width: 350px;
-      min-width: 350px;
-    }
-
-    .inventoryCountTable th:nth-child(2),
-    .inventoryCountTable td:nth-child(2) {
-      min-width: 135px;
-    }
-
-    .inventoryCountTable th:nth-child(3),
-    .inventoryCountTable td:nth-child(3) {
-      min-width: 160px;
-      overflow-wrap: anywhere;
-    }
-
-    .inventoryCountTable th:nth-child(4),
-    .inventoryCountTable td:nth-child(4),
-    .inventoryCountTable th:nth-child(6),
-    .inventoryCountTable td:nth-child(6) {
-      min-width: 120px;
-    }
-
-    .inventoryCountTable th:nth-child(5),
-    .inventoryCountTable td:nth-child(5) {
-      min-width: 155px;
-    }
-
-    .inventoryCountTable th:nth-child(7),
-    .inventoryCountTable td:nth-child(7) {
-      min-width: 280px;
-    }
-
-    .inventoryCountTable .materialCell {
-      width: 100%;
-      min-width: 0;
-      align-items: flex-start;
-    }
-
-    .inventoryCountTable .materialCell > div:last-child {
-      min-width: 0;
-    }
-
-    .inventoryCountTable .materialCell strong,
-    .inventoryCountTable .materialCell small {
+      padding: .875rem clamp(.375rem, .7cqi, 1rem);
       white-space: normal;
       overflow-wrap: anywhere;
-      line-height: 1.45;
     }
 
-    .inventoryProductCaption {
-      display: block;
-      margin-bottom: 3px;
-      color: var(--blue);
-      font-size: .75rem;
-      font-weight: 850;
-      letter-spacing: .06em;
-      text-transform: uppercase;
+    .inventoryCountTable th {
+      color: var(--ink);
+      font-size: clamp(.9375rem, .95cqi, 1.125rem);
+      letter-spacing: normal;
+      line-height: 1.3;
+      text-transform: none;
+    }
+
+    .inventoryCountTable :is(th, td):first-child {
+      padding-inline-start: 1rem;
     }
 
     .inventoryProductName {
+      display: block;
       color: var(--ink);
-      font-size: .9375rem;
-    }
-
-    .inventoryProductCode {
+      font-size: clamp(1.25rem, 1.55cqi, 1.625rem);
+      line-height: 1.3;
       font-weight: 750;
     }
 
-    .inventoryCountTable .inventoryCount,
-    .inventoryCountTable .inventoryReason {
+    .inventoryProductDetails {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .2rem 1rem;
+      margin-top: .375rem;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.1cqi, 1.1875rem);
+    }
+
+    .inventoryProductDetails > span { min-width: 0; }
+    .inventoryProductDetails b { color: var(--ink); font-weight: 600; }
+
+    .inventoryCountTable .caValue {
+      max-width: 100%;
+      padding: .2rem .4rem;
+      white-space: normal;
+      font-size: 1em;
+    }
+
+    .inventoryCountTable :is(th, td):nth-child(n+4):nth-child(-n+6) {
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .inventoryCountTable .input {
       width: 100%;
+      min-width: 0;
+      font-size: clamp(1.0625rem, 1.1cqi, 1.25rem);
+    }
+
+    .inventoryCountTable .inventoryCount {
+      max-width: 7rem;
+      padding-inline: .4rem;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @container inventory (max-width: 54rem) {
+      .inventoryCountTable,
+      .inventoryCountTable tbody,
+      .inventoryCountTable tr { display: block; }
+
+      .inventoryCountTable thead,
+      .inventoryCountTable colgroup { display: none; }
+
+      .inventoryCountTable tbody {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+        gap: .875rem;
+        padding: .5rem;
+        background: var(--canvas);
+      }
+
+      .inventoryCountTable tr {
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: .875rem;
+        background: var(--surface);
+      }
+
+      .inventoryCountTable td {
+        display: grid;
+        grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+        align-items: center;
+        gap: .5rem;
+        padding: .625rem .75rem;
+      }
+
+      .inventoryCountTable td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-weight: 650;
+        font-size: .9375rem;
+        text-align: left;
+      }
+
+      .inventoryCountTable td:first-child {
+        display: block;
+        padding: .875rem;
+        background: var(--blue-soft);
+        border-top: 0;
+      }
+
+      .inventoryCountTable td:first-child::before { content: none; }
+      .inventoryCountTable .caValue { justify-self: start; }
+      .inventoryCountTable :is(th, td):nth-child(n+4):nth-child(-n+6) { text-align: left; }
+      .inventoryCountTable td:last-child:not(:first-child) { grid-template-columns: minmax(0, 1fr); }
+      .inventoryCountTable tr:has(td[colspan]) { grid-column: 1 / -1; }
     }
 
     .collaboratorHistoryLink {
@@ -3599,8 +3650,7 @@
         justify-self: start;
       }
 
-      .materialsCatalogTable,
-      .inventoryCountTable {
+      .materialsCatalogTable {
         min-width: 0;
         width: 100%;
         padding: 12px;
@@ -3628,29 +3678,22 @@
       .materialsCatalogTable,
       .materialsCatalogTable tbody,
       .materialsCatalogTable tr,
-      .materialsCatalogTable td,
-      .inventoryCountTable,
-      .inventoryCountTable tbody,
-      .inventoryCountTable tr,
-      .inventoryCountTable td {
+      .materialsCatalogTable td {
         display: block;
         width: 100%;
       }
 
-      .materialsCatalogTable thead,
-      .inventoryCountTable thead {
+      .materialsCatalogTable thead {
         display: none;
       }
 
-      .materialsCatalogTable tbody,
-      .inventoryCountTable tbody {
+      .materialsCatalogTable tbody {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 12px;
       }
 
-      .materialsCatalogTable tr,
-      .inventoryCountTable tr {
+      .materialsCatalogTable tr {
         overflow: hidden;
         border: 1px solid var(--line);
         border-radius: 15px;
@@ -3658,13 +3701,11 @@
         box-shadow: 0 7px 20px rgba(0, 15, 42, .06);
       }
 
-      .materialsCatalogTable tr:hover td,
-      .inventoryCountTable tr:hover td {
+      .materialsCatalogTable tr:hover td {
         background: transparent;
       }
 
-      .materialsCatalogTable td,
-      .inventoryCountTable td {
+      .materialsCatalogTable td {
         display: grid;
         grid-template-columns: minmax(104px, .75fr) minmax(0, 1.25fr);
         align-items: center;
@@ -3674,13 +3715,7 @@
         overflow-wrap: anywhere;
       }
 
-      .inventoryCountTable td:nth-child(n) {
-        width: 100%;
-        min-width: 0;
-      }
-
-      .materialsCatalogTable td::before,
-      .inventoryCountTable td::before {
+      .materialsCatalogTable td::before {
         content: attr(data-label);
         color: var(--muted);
         font-size: .75rem;
@@ -3689,16 +3724,14 @@
         text-transform: uppercase;
       }
 
-      .materialsCatalogTable td:first-child,
-      .inventoryCountTable td:first-child {
+      .materialsCatalogTable td:first-child {
         display: block;
         padding: 14px 12px;
         border-top: 0;
         background: var(--blue-soft);
       }
 
-      .materialsCatalogTable td:first-child::before,
-      .inventoryCountTable td:first-child::before {
+      .materialsCatalogTable td:first-child::before {
         display: none;
       }
 
@@ -3730,38 +3763,28 @@
         justify-self: start;
       }
 
-      .materialsCatalogTable .materialStockCell::before,
-      .inventoryCountTable .materialStockCell::before {
+      .materialsCatalogTable .materialStockCell::before {
         color: var(--blue);
       }
 
-      .materialsCatalogTable .materialStockCell,
-      .inventoryCountTable .materialStockCell {
+      .materialsCatalogTable .materialStockCell {
         background: var(--blue-soft);
       }
 
-      .materialsCatalogTable .materialStockCell strong,
-      .inventoryCountTable .materialStockCell strong {
+      .materialsCatalogTable .materialStockCell strong {
         color: var(--blue);
         font-size: 17px;
         font-weight: 900;
       }
 
-      .materialsCatalogTable td[colspan],
-      .inventoryCountTable td[colspan] {
+      .materialsCatalogTable td[colspan] {
         display: block;
         grid-template-columns: none;
         background: transparent;
       }
 
-      .materialsCatalogTable td[colspan]::before,
-      .inventoryCountTable td[colspan]::before {
+      .materialsCatalogTable td[colspan]::before {
         display: none;
-      }
-
-      .inventoryCountTable .input {
-        width: 100%;
-        min-width: 0;
       }
 
       .employeeHistoryControls {
@@ -4036,8 +4059,7 @@
       }
 
       .collaboratorTable tbody,
-      .materialsCatalogTable tbody,
-      .inventoryCountTable tbody {
+      .materialsCatalogTable tbody {
         grid-template-columns: 1fr;
       }
 
@@ -5182,7 +5204,7 @@
       .modalFooter > button { flex: 1 1 auto; }
       .checkRow { align-items: flex-start; }
       .alertMeta button { min-height: 36px; }
-      .collaboratorTable td, .collaboratorTable td:last-child, .materialsCatalogTable td, .inventoryCountTable td {
+      .collaboratorTable td, .collaboratorTable td:last-child, .materialsCatalogTable td {
         grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
       }
     }
@@ -5690,8 +5712,17 @@
             </select>
             <button class="ghostButton filterClear" id="clearInventoryFilters" type="button">Limpar filtros</button>
           </div>
-          <div class="tableWrap">
-            <table class="inventoryCountTable">
+          <div class="tableWrap inventoryTableWrap">
+            <table class="inventoryCountTable" aria-label="Contagem de materiais">
+              <colgroup>
+                <col class="productCol">
+                <col class="caCol">
+                <col class="locationCol">
+                <col class="stockCol">
+                <col class="countCol">
+                <col class="differenceCol">
+                <col class="reasonCol">
+              </colgroup>
               <thead>
                 <tr>
                   <th>Produto</th>
@@ -8282,13 +8313,21 @@
         const differenceColor = difference === null ? "" : (difference === 0 ? "var(--success)" : "var(--danger)");
         return `
         <tr>
-          <td data-label="Produto"><div class="materialCell"><div class="materialIcon">${escapeHtml(material.code.slice(-2))}</div><div><span class="inventoryProductCaption">Nome do produto</span><strong class="inventoryProductName">${escapeHtml(upperText(material.description || "Não informado"))}</strong><small class="inventoryProductCode">Código: ${escapeHtml(material.code || "Não informado")}</small><small>Tamanho: ${escapeHtml(material.size || "Não informado")} · Fabricante: ${escapeHtml(material.manufacturer || "Não informado")}</small><small>Lote: ${escapeHtml(material.lot || "Não informado")}</small></div></div></td>
-          <td data-label="Número do CA"><span class="caValue">CA ${escapeHtml(material.ca || "Não informado")}</span></td>
+          <td data-label="Produto">
+            <strong class="inventoryProductName">${escapeHtml(upperText(material.description || "Não informado"))}</strong>
+            <div class="inventoryProductDetails">
+              <span>Código: <b>${escapeHtml(material.code || "Não informado")}</b></span>
+              <span>Tamanho: <b>${escapeHtml(material.size || "Não informado")}</b></span>
+              <span>Lote: <b>${escapeHtml(material.lot || "Não informado")}</b></span>
+              <span>Fabricante: <b>${escapeHtml(material.manufacturer || "Não informado")}</b></span>
+            </div>
+          </td>
+          <td data-label="Número do CA"><span class="caValue">${escapeHtml(material.ca || "Não informado")}</span></td>
           <td data-label="Local">${escapeHtml(material.location || "Não informada")}</td>
           <td class="materialStockCell" data-label="Saldo esperado"><strong>${material.stock}</strong></td>
-          <td data-label="Contagem física"><input class="input inventoryCount" data-id="${material.id}" type="number" min="0" value="${escapeHtml(countValue)}" ${inventoryActive ? "" : "disabled"} placeholder="Contar"></td>
+          <td data-label="Contagem física"><input class="input inventoryCount" aria-label="Contagem física de ${escapeHtml(material.description)}" data-id="${material.id}" type="number" min="0" value="${escapeHtml(countValue)}" ${inventoryActive ? "" : "disabled"} placeholder="Contar"></td>
           <td data-label="Diferença"><strong class="inventoryDifference" data-id="${material.id}" style="color:${differenceColor}">${differenceLabel}</strong></td>
-          <td data-label="Justificativa"><input class="input inventoryReason" data-id="${material.id}" value="${escapeHtml(reasonValue)}" ${inventoryActive ? "" : "disabled"} placeholder="Justifique se houver diferença"></td>
+          <td data-label="Justificativa"><input class="input inventoryReason" aria-label="Justificativa para ${escapeHtml(material.description)}" data-id="${material.id}" value="${escapeHtml(reasonValue)}" ${inventoryActive ? "" : "disabled"} placeholder="Motivo da diferença"></td>
         </tr>
       `;
       }).join("") : `<tr><td colspan="7"><div class="emptyState"><strong>Nenhum equipamento encontrado</strong>Ajuste a pesquisa ou o filtro de categoria.</div></td></tr>`;
