@@ -6568,10 +6568,14 @@
       for (const collection of ["history", "withdrawals"]) {
         for (const record of loaded[collection] || []) {
           const retired = {};
+          const previousRecipient = String(record.employee || "").trim().toLocaleUpperCase("pt-BR");
+          const previousDetail = String(record.details || "").toLocaleUpperCase("pt-BR");
+          const identifiesRecipient = /REGISTRAD[AO]\s+PARA\s/.test(previousDetail)
+            || (previousRecipient && previousDetail.includes(previousRecipient));
           for (const key of Object.keys(record)) {
             const personal = /^(employee|collaborator|signature|lgpd|acknowledg)/i.test(key)
               || ["signed", "hasSignature", "shift", "area"].includes(key);
-            const namedDetail = key === "details" && /^sa[ií]da registrada para\s/i.test(record.details);
+            const namedDetail = key === "details" && identifiesRecipient;
             if (!personal && !namedDetail) continue;
             retired[key] = record[key];
             delete record[key];
