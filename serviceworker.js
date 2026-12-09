@@ -1,54 +1,61 @@
-const CACHE_NAME = "gestaoepi20260812excelordenado3";
+const CACHE_NAME = "gestaoepi-20261209-1";
 const APP_FILES = [
   "./",
   "./index.html",
-  "./app-base.html",
-  "./excel-patch.js",
+  "./app.ico",
   "./manifest.json",
   "./icons/icon32.png",
   "./icons/icon192.png",
   "./icons/icon512.png",
   "./icons/apple180.png",
   "./icons/maskable512.png",
+  "./vendor/xlsx.full.min.js",
   "./vendor/jspdf.umd.min.js",
   "./vendor/jspdf.plugin.autotable.min.js"
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(APP_FILES.map(path => new Request(path, { cache: "reload" })));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
-    ))
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith("gestaoepi") && key !== CACHE_NAME)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET" || !event.request.url.startsWith(self.location.origin)) return;
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  const scope = self.registration.scope;
+  if (!url.href.startsWith(scope)) return;
 
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
-          return response;
-        })
-        .catch(() => caches.match("./index.html"))
-    );
+  if (event.request.mode === "navigate" && (url.pathname === new URL(scope).pathname ||
+      url.pathname === new URL("index.html", scope).pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(event.request);
+        if (response.ok) await cache.put("./index.html", response.clone());
+        return response;
+      } catch (error) {
+        const saved = await cache.match("./index.html");
+        if (saved) return saved;
+        throw error;
+      }
+    })());
     return;
   }
 
-  event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-      return response;
-    }))
-  );
+  if (APP_FILES.some(path => new URL(path, scope).href === url.href)) {
+    event.respondWith(caches.open(CACHE_NAME).then(async cache =>
+      (await cache.match(event.request)) || fetch(event.request)));
+  }
 });
