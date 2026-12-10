@@ -5679,9 +5679,9 @@
         <div class="inventoryHero">
           <article class="inventoryStart">
             <p class="eyebrow">Inventário cíclico</p>
-            <h3>Comece uma nova contagem por localização.</h3>
-            <p>O sistema cria uma sessão datada, apresenta o saldo esperado e permite justificar diferenças antes do ajuste.</p>
-            <button class="secondaryButton" id="startInventory">Iniciar nova contagem</button>
+            <h3>Contagem de materiais</h3>
+            <p>Digite a quantidade no campo Contagem física. Se o material estiver em falta, informe 0. O estoque é atualizado ao finalizar o inventário.</p>
+            <button class="secondaryButton" id="startInventory" type="button">Ir para a contagem</button>
           </article>
           <div class="miniStats">
             <article class="miniStat"><span>Última contagem</span><strong>24/07</strong></article>
@@ -6400,9 +6400,9 @@
     let editingMaterialOriginal = null;
     let materialFormDirty = false;
     let withdrawalSelection = [];
-    let inventoryActive = false;
-    let inventoryCounts = {};
-    let inventoryReasons = {};
+    const inventoryDraftKey = STORAGE_KEY + "_inventory_tab";
+    let inventoryDraft = loadInventoryDraft();
+    let inventoryDraftWarning = false;
     let activeAlertCard = "";
     let pendingStockPdf = null;
 
@@ -8272,11 +8272,47 @@
       renderWithdrawalSelection();
     }
 
+    function loadInventoryDraft() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(inventoryDraftKey));
+        if (saved?.counts && saved?.reasons) return saved;
+      } catch {
+        // A contagem também funciona quando o navegador bloqueia o armazenamento.
+      }
+      return { counts: {}, reasons: {} };
+    }
+
+    function persistInventoryDraft() {
+      try {
+        if (Object.keys(inventoryDraft.counts).length || Object.keys(inventoryDraft.reasons).length) {
+          sessionStorage.setItem(inventoryDraftKey, JSON.stringify(inventoryDraft));
+        } else {
+          sessionStorage.removeItem(inventoryDraftKey);
+        }
+        inventoryDraftWarning = false;
+      } catch {
+        if (!inventoryDraftWarning) showToast("O navegador não conseguiu salvar o rascunho. Mantenha esta aba aberta até finalizar a contagem.", true);
+        inventoryDraftWarning = true;
+      }
+    }
+
+    function clearInventoryDraft() {
+      inventoryDraft = { counts: {}, reasons: {} };
+      persistInventoryDraft();
+    }
+
+    function validInventoryCount(value) {
+      return value != null && value !== "" && Number.isSafeInteger(Number(value)) && Number(value) >= 0;
+    }
+
     function inventoryPendingCount() {
-      return state.materials.filter(material => {
-        const value = inventoryCounts[String(material.id)];
-        return value === undefined || value === "";
-      }).length;
+      return state.materials.filter(material => !validInventoryCount(inventoryDraft.counts[material.id])).length;
+    }
+
+    function updateInventoryProgress() {
+      document.getElementById("inventoryPending").textContent = inventoryPendingCount();
+      document.getElementById("finishInventory").disabled =
+        !state.materials.some(material => inventoryDraft.counts[material.id] != null);
     }
 
     function filteredInventoryMaterials() {
@@ -8302,13 +8338,16 @@
 
     function renderInventory() {
       const materials = filteredInventoryMaterials();
-      document.getElementById("inventoryPending").textContent = inventoryActive ? inventoryPendingCount() : 0;
-      document.getElementById("finishInventory").disabled = !inventoryActive;
+      const table = document.getElementById("inventoryTable");
+      const focused = table.contains(document.activeElement) ? document.activeElement : null;
+      const reasonFocused = focused?.classList.contains("inventoryReason");
+      const selection = reasonFocused ? [focused.selectionStart, focused.selectionEnd] : null;
+      updateInventoryProgress();
       document.getElementById("inventoryTable").innerHTML = materials.length ? materials.map(material => {
         const key = String(material.id);
-        const countValue = inventoryCounts[key] === undefined ? "" : inventoryCounts[key];
-        const reasonValue = inventoryReasons[key] === undefined ? "" : inventoryReasons[key];
-        const difference = countValue === "" ? null : Number(countValue) - Number(material.stock);
+        const countValue = inventoryDraft.counts[key] ?? "";
+        const reasonValue = inventoryDraft.reasons[key] ?? "";
+        const difference = validInventoryCount(countValue) ? Number(countValue) - Number(material.stock) : null;
         const differenceLabel = difference === null ? "—" : (difference > 0 ? `+${difference}` : String(difference));
         const differenceColor = difference === null ? "" : (difference === 0 ? "var(--success)" : "var(--danger)");
         return `
@@ -8325,38 +8364,40 @@
           <td data-label="Número do CA"><span class="caValue">${escapeHtml(material.ca || "Não informado")}</span></td>
           <td data-label="Local">${escapeHtml(material.location || "Não informada")}</td>
           <td class="materialStockCell" data-label="Saldo esperado"><strong>${material.stock}</strong></td>
-          <td data-label="Contagem física"><input class="input inventoryCount" aria-label="Contagem física de ${escapeHtml(material.description)}" data-id="${material.id}" type="number" min="0" value="${escapeHtml(countValue)}" ${inventoryActive ? "" : "disabled"} placeholder="Contar"></td>
-          <td data-label="Diferença"><strong class="inventoryDifference" data-id="${material.id}" style="color:${differenceColor}">${differenceLabel}</strong></td>
-          <td data-label="Justificativa"><input class="input inventoryReason" aria-label="Justificativa para ${escapeHtml(material.description)}" data-id="${material.id}" value="${escapeHtml(reasonValue)}" ${inventoryActive ? "" : "disabled"} placeholder="Motivo da diferença"></td>
+          <td data-label="Contagem física"><input class="input inventoryCount" aria-label="Contagem física de ${escapeHtml(material.description)}" data-id="${escapeHtml(material.id)}" type="number" inputmode="numeric" min="0" step="1" value="${escapeHtml(countValue)}" placeholder="Contar"></td>
+          <td data-label="Diferença"><strong class="inventoryDifference" data-id="${escapeHtml(material.id)}" style="color:${differenceColor}">${differenceLabel}</strong></td>
+          <td data-label="Justificativa"><input class="input inventoryReason" aria-label="Justificativa para ${escapeHtml(material.description)}" data-id="${escapeHtml(material.id)}" value="${escapeHtml(reasonValue)}" placeholder="Motivo da diferença"></td>
         </tr>
       `;
       }).join("") : `<tr><td colspan="7"><div class="emptyState"><strong>Nenhum equipamento encontrado</strong>Ajuste a pesquisa ou o filtro de categoria.</div></td></tr>`;
 
-      document.querySelectorAll(".inventoryCount").forEach(input => {
-        input.addEventListener("input", () => {
-          const key = String(input.dataset.id);
-          const material = state.materials.find(item => String(item.id) === key);
-          inventoryCounts[key] = input.value;
-          document.getElementById("inventoryPending").textContent = inventoryActive ? inventoryPendingCount() : 0;
-          const output = document.querySelector(`.inventoryDifference[data-id="${input.dataset.id}"]`);
-          if (!output) return;
-          if (input.value === "") {
-            output.textContent = "—";
-            output.style.color = "";
-            return;
-          }
-          const difference = Number(input.value) - Number(material.stock);
-          output.textContent = difference > 0 ? `+${difference}` : difference;
-          output.style.color = difference === 0 ? "var(--success)" : "var(--danger)";
-        });
-      });
-
-      document.querySelectorAll(".inventoryReason").forEach(input => {
-        input.addEventListener("input", () => {
-          inventoryReasons[String(input.dataset.id)] = input.value;
-        });
-      });
+      if (focused?.dataset.id) {
+        const selector = reasonFocused ? ".inventoryReason" : ".inventoryCount";
+        const replacement = table.querySelector(`${selector}[data-id="${CSS.escape(focused.dataset.id)}"]`);
+        replacement?.focus({ preventScroll: true });
+        if (replacement && selection) replacement.setSelectionRange(...selection);
+      }
     }
+
+    document.getElementById("inventoryTable").addEventListener("input", event => {
+      const field = event.target;
+      const isCount = field.classList.contains("inventoryCount");
+      if (!isCount && !field.classList.contains("inventoryReason")) return;
+      const key = field.dataset.id;
+      const entries = isCount ? inventoryDraft.counts : inventoryDraft.reasons;
+      if (field.value === "") delete entries[key];
+      else entries[key] = field.value;
+      persistInventoryDraft();
+
+      if (isCount) {
+        updateInventoryProgress();
+        const material = findMaterialById(key);
+        const output = field.closest("tr").querySelector(".inventoryDifference");
+        const difference = material && validInventoryCount(field.value) ? Number(field.value) - Number(material.stock) : null;
+        output.textContent = difference === null ? "-" : (difference > 0 ? `+${difference}` : difference);
+        output.style.color = difference === null ? "" : (difference === 0 ? "var(--success)" : "var(--danger)");
+      }
+    });
 
     const alertFilterIds = [
       "alertEpi",
@@ -9448,7 +9489,7 @@
         state.materials = [];
         state.nextMaterialSequence = 1;
         withdrawalSelection = [];
-        inventoryActive = false;
+        clearInventoryDraft();
         clearMaterialFilters();
         saveState();
         renderAll();
@@ -9461,7 +9502,7 @@
       if (action === "factory") {
         state = createEmptyState();
         withdrawalSelection = [];
-        inventoryActive = false;
+        clearInventoryDraft();
         activeAlertCard = "";
         editingMaterialId = null;
         saveState();
@@ -10920,11 +10961,9 @@
     });
 
     document.getElementById("startInventory").addEventListener("click", () => {
-      inventoryActive = true;
-      inventoryCounts = {};
-      inventoryReasons = {};
-      renderInventory();
-      showToast("Nova contagem iniciada.");
+      const fields = Array.from(document.querySelectorAll("#inventoryTable .inventoryCount"));
+      const next = fields.find(field => !validInventoryCount(field.value)) || fields[0];
+      (next || document.getElementById("inventorySearch")).focus();
     });
 
     document.getElementById("inventorySearch").addEventListener("input", renderInventory);
@@ -10936,6 +10975,14 @@
     });
 
     document.getElementById("finishInventory").addEventListener("click", () => {
+      const invalid = state.materials.find(material => {
+        const value = inventoryDraft.counts[material.id];
+        return value != null && !validInventoryCount(value);
+      });
+      if (invalid) {
+        showToast(`Informe uma quantidade inteira, igual ou maior que zero, para ${escapeHtml(materialLabel(invalid))}.`, true);
+        return;
+      }
       const pending = inventoryPendingCount();
       if (pending) {
         showToast(`Preencha a contagem física de todos os materiais. Faltam ${pending} item(ns) — limpe os filtros para localizá-los.`, true);
@@ -10943,8 +10990,8 @@
       }
       const missingReason = state.materials.some(material => {
         const key = String(material.id);
-        const difference = Number(inventoryCounts[key]) - Number(material.stock);
-        const reason = String(inventoryReasons[key] || "").trim();
+        const difference = Number(inventoryDraft.counts[key]) - Number(material.stock);
+        const reason = String(inventoryDraft.reasons[key] || "").trim();
         return difference !== 0 && !reason;
       });
       if (missingReason) {
@@ -10952,10 +10999,8 @@
         return;
       }
       state.materials.forEach(material => {
-        material.stock = Number(inventoryCounts[String(material.id)]);
+        material.stock = Number(inventoryDraft.counts[material.id]);
       });
-      inventoryCounts = {};
-      inventoryReasons = {};
       state.history.unshift({
         id: Date.now(),
         date: new Date().toISOString(),
@@ -10964,8 +11009,8 @@
         qty: state.materials.length,
         responsible: state.settings.responsible,
       });
-      inventoryActive = false;
       saveState();
+      clearInventoryDraft();
       renderAll();
       showToast("Inventário finalizado e saldos atualizados.");
     });
@@ -11038,6 +11083,7 @@
     document.getElementById("resetData").addEventListener("click", () => {
       if (!confirm("Deseja restaurar os dados demonstrativos? Os registros atuais serão substituídos.")) return;
       state = cloneSeed();
+      clearInventoryDraft();
       saveState();
       renderAll();
       showToast("Dados demonstrativos restaurados.");
